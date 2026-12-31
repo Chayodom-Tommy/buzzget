@@ -1,0 +1,97 @@
+/**
+ * Buzzget: ตัวรับสลิปใน Google Sheet
+ * iPhone ส่งข้อความในสลิปมาที่นี่ แล้วแอป Buzzget มารับไปจดตอนเปิดแอป
+ * ใช้ได้เฉพาะคนที่มีรหัสท้ายลิงก์ ไม่ใช้ AI ไม่ใช้ token และแตะได้แค่ชีตนี้ชีตเดียว
+ * @OnlyCurrentDoc
+ */
+const SLIPS = 'สลิป', LINK = 'เชื่อมต่อ', KEEP = 500, ZONE = 'Asia/Bangkok';
+
+/** กด Run ฟังก์ชันนี้ครั้งเดียวตอนเริ่ม (กดซ้ำได้ รหัสเดิมไม่เปลี่ยน) */
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), p = PropertiesService.getScriptProperties();
+  ss.setSpreadsheetTimeZone(ZONE);
+  if (!p.getProperty('k')) p.setProperty('k', 'k' + (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40));
+  slips_(ss);
+  let s = ss.getSheetByName(LINK);
+  if (!s) {
+    s = ss.insertSheet(LINK, 0);
+    s.getRange('A1:A3').setValues([['1 วาง Web app URL ตรงนี้'], ['2 รหัส (ห้ามแก้)'], ['3 ลิงก์สำหรับ Buzzget และ iPhone']]);
+    s.getRange('A5').setValue('คัดลอกลิงก์ข้อ 3 ไปวางใน Buzzget ที่ ตั้งค่า > อ่านสลิปอัตโนมัติ ลิงก์นี้เหมือนกุญแจ อย่าส่งให้คนอื่น');
+    s.setColumnWidth(1, 260).setColumnWidth(2, 640);
+    s.getRange('A1:A3').setFontWeight('bold');
+    s.getRange('B1:B3').setWrap(true);
+    s.getRange('B1').setBackground('#dff2e6');
+  }
+  s.getRange('B2').setValue(p.getProperty('k'));
+  s.getRange('B3').setFormula('=TRIM(B1)&"?k="&B2');
+}
+
+/** ทำรหัสใหม่ ถ้าลิงก์หลุดไปให้คนอื่น แล้วเอาลิงก์ใหม่ไปวางในแอปและคำสั่งลัดอีกครั้ง */
+function newKey() {
+  PropertiesService.getScriptProperties().deleteProperty('k');
+  setup();
+}
+
+/** iPhone ส่งข้อความในสลิปเข้ามา */
+function doPost(e) {
+  if (!allowed_(e)) return out_({ ok: false });
+  let t = '';
+  try { t = String(JSON.parse(e.postData.contents).text || ''); } catch (x) { t = String((e.parameter && e.parameter.text) || ''); }
+  t = t.replace(/\r/g, '').trim().slice(0, 3000);
+  if (!isSlip_(t)) return out_({ ok: true, saved: false, why: 'not a slip' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const s = slips_(SpreadsheetApp.getActiveSpreadsheet()), h = hash_(t.replace(/\s+/g, ''));
+    if (s.getRange('D:D').createTextFinder(h).matchEntireCell(true).findNext()) return out_({ ok: true, saved: false, why: 'already here' });
+    const p = PropertiesService.getScriptProperties(), n = Number(p.getProperty('n') || 0) + 1;
+    s.appendRow([n, new Date(), /^[=+\-@]/.test(t) ? ' ' + t : t, h, '']);
+    p.setProperty('n', String(n));
+    const extra = s.getLastRow() - 1 - KEEP;
+    if (extra > 0) s.deleteRows(2, extra);
+    return out_({ ok: true, saved: true });
+  } finally { lock.releaseLock(); }
+}
+
+/** แอปมารับสลิปที่ใหม่กว่าใบล่าสุดที่เคยรับ */
+function doGet(e) {
+  if (!allowed_(e)) return out_({ ok: false });
+  const after = Number(e.parameter.after || 0), s = slips_(SpreadsheetApp.getActiveSpreadsheet()), last = s.getLastRow();
+  if (last < 2) return out_({ ok: true, items: [], more: false });
+  const rows = s.getRange(2, 1, last - 1, 5).getValues();
+  const got = rows.map(r => [Number(r[0]) <= after ? 'เข้าแอปแล้ว' : r[4]]);
+  if (got.some((g, i) => g[0] !== rows[i][4])) s.getRange(2, 5, got.length, 1).setValues(got);
+  const fresh = rows.filter(r => Number(r[0]) > after);
+  return out_({
+    ok: true,
+    items: fresh.slice(0, 50).map(r => ({ n: Number(r[0]), d: Utilities.formatDate(new Date(r[1]), ZONE, 'yyyy-MM-dd'), h: Utilities.formatDate(new Date(r[1]), ZONE, 'HH:mm'), t: String(r[2]) })),
+    more: fresh.length > 50,
+  });
+}
+
+function allowed_(e) {
+  const k = PropertiesService.getScriptProperties().getProperty('k');
+  return !!k && !!e && !!e.parameter && e.parameter.k === k;
+}
+/* เก็บเฉพาะข้อความที่เป็นสลิปโอนหรือจ่ายเงิน รูปอื่นที่อ่านมาจะไม่ถูกบันทึก */
+function isSlip_(t) {
+  return /\d[\d,]*\.\d{2}/.test(t) && /สำเร็จ|โอนเงิน|ชำระ|จ่ายบิล|เติมเงิน|พร้อมเพย์|อ้างอิง|เลขที่รายการ|รหัสรายการ|successful|transfer|payment|promptpay/i.test(t);
+}
+function slips_(ss) {
+  let s = ss.getSheetByName(SLIPS);
+  if (!s) {
+    s = ss.insertSheet(SLIPS);
+    s.appendRow(['ลำดับ', 'เวลาที่ส่งมา', 'ข้อความในสลิป', 'รหัสกันซ้ำ', 'สถานะ']);
+    s.setFrozenRows(1);
+    s.getRange('1:1').setFontWeight('bold').setBackground('#c8ead4');
+    s.getRange('C2:E').setNumberFormat('@');
+    s.setColumnWidth(3, 460);
+  }
+  return s;
+}
+function hash_(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, t, Utilities.Charset.UTF_8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+}
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
