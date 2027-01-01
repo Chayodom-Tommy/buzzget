@@ -17,15 +17,28 @@ const SLIP=(()=>{
     const c=[];L.forEach((l,i)=>{for(const m of l.matchAll(MONEY)){const v=num(m[1])+ +m[2]/100,own=l.slice(0,m.index+1),pr=L[i-1]||'',lab=/[ก-๙a-z]{2}/i.test(own)?own:/\d[.,]\d\d/.test(pr)?'':pr,near=lab+' '+own,unit=CUR.test(l.slice(m.index+m[0].length,m.index+m[0].length+8))||CUR.test(own.slice(-4));
       c.push({v,fee:FEE.test(near),s:(FEE.test(near)?-9:0)+(BAL.test(near)?-9:0)+(AMT.test(near)?3:0)+(unit?2:0)})}});
     if(!c.some(x=>x.s>-5&&x.v>0))L.forEach((l,i)=>{const m=/(?:^|\s)(\d[\d,]*)\s?(?:บาท|THB|baht)/i.exec(l);if(m&&!FEE.test(l+(L[i-1]||'')))c.push({v:num(m[1]),s:1})});
-    const ok=c.filter(x=>x.s>-5&&x.v>0).sort((a,b)=>b.s-a.s||b.v-a.v);return{a:ok[0]?.v||0,sure:(ok[0]?.s||0)>=2,fee:c.find(x=>x.fee&&x.v>0)?.v||0}};
+    const ok=c.filter(x=>x.s>-5&&x.v>0).sort((a,b)=>b.s-a.s||b.v-a.v);return{a:ok[0]?.v||0,sure:(ok[0]?.s||0)>=2||new Set(ok.map(x=>x.v)).size===1&&L.some(l=>/สำเร็จ|success/i.test(l)),fee:c.find(x=>x.fee&&x.v>0)?.v||0}};
   const PRE=/(?:^|\s)((?:นาย|นางสาว|นาง|น\.\s?ส\.?|ด\.\s?[ชญ]\.?|คุณ|mr\.?|mrs\.?|miss|ms\.?|บจก\.?|บมจ\.?|หจก\.?|บริษัท|ห้าง|ร้าน|มูลนิธิ|วัด)\s?[^\d]{2,})/i,ACC=/[xX×*]{2,}|[xX\d][-=][xX\d]|\d{3,}/,BANK=/^(?:ธ\.|ธนาคาร|พร้อมเพย์|prompt ?pay|กสิกร|กรุงไทย|กรุงเทพ|ไทยพาณิชย์|กรุงศรี|ออมสิน|ทหารไทย|ttb|scb|kbank|ktb|bbl|bay|gsb|biller|true ?money|รหัส|เลข)/i;
-  const TO=/^(?:ไปยัง|ไปที่|ไป|ถึง|ผู้รับ(?:เงิน)?|to|receiver)(?:[\s:]+|$)/i,FROM=/^(?:จาก|ผู้โอน|from|sender)(?:[\s:]+|$)/i,tidy=s=>s.replace(/^[^ก-๙a-z0-9]+|[^ก-๙a-z0-9.)]+$/gi,'').slice(0,80);
-  const isName=l=>l&&(l.match(/[ก-๙a-z]/gi)||[]).length>2&&!/สำเร็จ|success|complete/i.test(l)&&!BANK.test(l)&&!ACC.test(l)&&!AMT.test(l)&&!FEE.test(l);
-  const names=L=>{
-    const lab=R=>{for(let i=0;i<L.length;i++){const m=R.exec(L[i]);if(!m)continue;const r=L[i].slice(m[0].length);if(isName(r))return{n:tidy(r),i};for(const j of[i+1,i+2])if(isName(L[j]))return{n:tidy(L[j]),i:j}}return null};
-    const all=L.map((l,i)=>AMT.test(l)?null:{n:tidy(PRE.exec(l)?.[1]||''),i}).filter(x=>x?.n);let from=lab(FROM),to=lab(TO);
+  const TO=/^(?:ไปยัง|ไปที่|ไป|ถึง|ผู้รับ(?:เงิน)?|to|receiver)(?:[\s:]+|$)/i,FROM=/^(?:จาก|ผู้โอน|from|sender)(?:[\s:]+|$)/i,tidy=s=>s.replace(/^[^ก-๙a-z0-9]+|[^ก-๙a-z0-9.)]+$/gi,'').replace(/^[a-z0-9]\s+(?=[ก-๙])/i,'').slice(0,80);
+  /* words printed on every slip are never somebody's name */
+  const LABEL=/^(?:จาก|ไปยัง|ไปที่|ไป|ถึง|ผู้โอน|ผู้รับ(?:เงิน)?|from|to|sender|receiver)[\s:.]*$/i,BOTH=/^(?:จาก|ผู้โอน|from|sender)[\s:]+(?:ไปยัง|ไปที่|ถึง|ผู้รับ(?:เงิน)?|to|receiver)[\s:]*$/i,SHOP=/shop|มณี|ร้าน|store|ประกัน|\(.{3,}\)/i,SUM=/^[฿\d.,\s]*(?:บาท|thb|baht)?\.?$/i,
+    NOISE=/สแกน|ตรวจสอบ|สลิป|\bslip\b|verified|biller|วันที่|เวลา|หมายเหตุ|บันทึก|\bmemo\b|\bnote\b|รายการ|อ้างอิง|\bref\b|transaction|transfer|โอนเงิน|ชำระ|จ่ายบิล|จ่ายเงิน|เติมเงิน|ประเภท|ช่องทาง/i;
+  const isName=l=>!!l&&(l.match(/[ก-๙a-z]/gi)||[]).length>2&&!LABEL.test(l)&&!SUM.test(l)&&!/^(?:รหัส|เลขที่|biller)/i.test(l)&&!/สำเร็จ|success|complete/i.test(l)&&(!BANK.test(l)||SHOP.test(l))&&!ACC.test(l)&&!AMT.test(l)&&!FEE.test(l)&&(PRE.test(l)||!NOISE.test(l))&&!when([l]).d;
+  const names=L0=>{
+    const L=L0.flatMap(l=>BOTH.test(l)?['จาก','ไปยัง']:[l]),is=L.map((l,i)=>isName(l)?i:-1).filter(i=>i>=0),P=i=>({n:tidy(L[i]),i});
+    const lab=R=>{let at=-1;for(let i=0;i<L.length;i++){const m=R.exec(L[i]);if(!m)continue;if(at<0)at=i;const r=L[i].slice(m[0].length);if(isName(r))return{at:i,n:tidy(r),i};for(const j of[i+1,i+2])if(isName(L[j]))return{at:i,n:tidy(L[j]),i:j}}return at<0?null:{at,n:''}};
+    let from=lab(FROM),to=lab(TO);
+    /* a phone may read a slip column by column: both words first, then the two names one below the other (or the names first). Sender and receiver then go by that order.
+       With one name only it is the sender, since a slip kept on your own phone is nearly always money you sent */
+    if(from&&to&&from.i!==from.at&&to.i!==to.at){const lo=Math.min(from.at,to.at),hi=Math.max(from.at,to.at);
+      if(!is.some(i=>i>lo&&i<hi)){
+        const people=a=>{const g=[];a.forEach((i,k)=>k&&a[k-1]===i-1&&!PRE.test(L[i])?g.at(-1).push(i):g.push([i]));return(g.length>1?g.map(x=>x[0]):a).map(P)};
+        const after=people(is.filter(i=>i>hi)),p=after.length?after:people(is.filter(i=>i<lo)).slice(-2),[x,y]=p.length>1&&from.at>to.at?[p[1],p[0]]:p;
+        return{from:x?.n||'',to:y?.n||'',two:!!x&&!!y}}}
+    if(!from?.n)from=null;if(!to?.n)to=null;
+    const all=L.map((l,i)=>AMT.test(l)?null:{n:tidy(PRE.exec(l)?.[1]||''),i}).filter(x=>x?.n);
     if(!from)from=all.find(x=>x.i!==to?.i)||null;if(!to){const o=all.filter(x=>x.i!==from?.i);to=o.find(x=>x.n!==from?.n)||o[0]||null}
-    if(!to){const i=L.findIndex(l=>/[xX×*]{2,}|[xX][-=]/.test(l)),j=i<0?-1:[i+1,i+2,i+3].find(k=>isName(L[k])&&k!==from?.i)??-1;if(j>0)to={n:tidy(L[j]),i:j}}
+    if(!to){const i=L.findIndex(l=>/[xX×*]{2,}|[xX][-=]/.test(l)),j=i<0?-1:[i+1,i+2,i+3].find(k=>isName(L[k])&&k!==from?.i)??-1;if(j>0)to=P(j)}
     return{from:from?.n||'',to:to?.n||'',two:!!from&&!!to&&from.i!==to.i}};
   const parse=t=>{const L=clean(t),w=when(L),m=amount(L),n=names(L),memo=L.map(l=>/^(?:บันทึกช่วยจำ|บันทึก|หมายเหตุ|memo|note)\s*[:.]?\s*(.{2,})$/i.exec(l)?.[1]).find(Boolean)||'',
     ref=L.map((l,i)=>/รายการ|อ้างอิง|ref|transaction/i.test(l)&&(/([A-Za-z0-9]{8,})\s*$/.exec(l)||/^([A-Za-z0-9]{8,})/.exec(L[i+1]||''))?.[1]).find(Boolean)||'';
