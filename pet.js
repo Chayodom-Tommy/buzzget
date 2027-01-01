@@ -1,3 +1,4 @@
+/* Buzzget. Copyright (c) 2026 Chayodom-Tommy. All rights reserved. See LICENSE */
 /* สัตว์ประจำแอป: clay animals drawn by one small WebGL shader (no library). Each animal sets its own ears, tail, face and colours. */
 const PETS=['dog','cat','rabbit','bear','panda','pig','bee'];
 /* what it can wear, one for each savings goal reached: 1 sprout 2 bow 3 glasses 4 scarf 5 party hat 6 crown */

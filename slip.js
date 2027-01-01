@@ -1,3 +1,4 @@
+/* Buzzget. Copyright (c) 2026 Chayodom-Tommy. All rights reserved. See LICENSE */
 /* อ่านสลิปในเครื่อง: ถอดข้อความจากรูป (Tesseract ไทย+อังกฤษ) อ่าน QR บนสลิป แล้วแยกยอด วันที่ และผู้รับ
    ไม่ส่งรูปออกไปไหน ไม่ใช้ API และไม่มีค่าใช้จ่าย */
 const SLIP=(()=>{

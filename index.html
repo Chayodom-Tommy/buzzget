@@ -1,13 +1,45 @@
 <!DOCTYPE html>
+<!-- Buzzget. Copyright (c) 2026 Chayodom-Tommy. All rights reserved. See LICENSE. ocr/, qr/ and the Prompt typeface belong to their own authors -->
 <html lang="th" data-mood="honey">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Buzzget</title>
+<meta name="author" content="Chayodom-Tommy">
+<meta name="copyright" content="© 2026 Chayodom-Tommy">
 <meta name="description" content="Buzzget แอปจดรายรับรายจ่าย อ่านสลิปในเครื่อง ไม่ต้องล็อกอิน">
 <!-- สีพาสเทลจากแบงก์ไทย: พัน=น้ำตาล ห้าร้อย=ม่วง ร้อย=แดง ห้าสิบ=ฟ้า ยี่สิบ=เขียว -->
 <meta name="theme-color" content="#ffcf4a">
 <script>try{const k=localStorage.getItem("buzzget-mood");if(/^(honey|garden|sky|mint)$/.test(k))document.documentElement.dataset.mood=k}catch{}</script>
+<script>
+/* stands apart from the app on purpose: if the app cannot start, this says the entries are still here and puts them in a file that can be imported again */
+(()=>{const HEAD=['วันที่','เวลา','ประเภท','หมวด','โน้ต','จำนวนเงิน','เลขอ้างอิง','รหัสหมวด'],KIND={"out": "จ่าย", "in": "รับ", "mv": "ย้ายเงิน"},NAME={"food": "อาหาร", "cafe": "คาเฟ่", "go": "เดินทาง", "shop": "ช้อปปิ้ง", "home": "ที่พัก", "bill": "บิล", "health": "สุขภาพ", "fun": "เที่ยวเล่น", "give": "ให้คนอื่น", "oth": "อื่น ๆ", "save": "ออมเงิน", "lend": "ให้ยืม", "own": "โอนให้ตัวเอง", "pay": "เงินเดือน", "side": "รายได้เสริม", "back": "รับโอน", "inoth": "อื่น ๆ", "wait": "รอเลือกหมวด"};let up=false,on=false,why='';const EN=(()=>{try{return/en/.test(localStorage.getItem('tang:lang')||'')}catch{return false}})(),W=(a,b)=>EN?b:a;
+window.appUp=()=>{up=true;document.documentElement.dataset.up=''};
+const read=async()=>{const m=new Map();
+  try{const d=await new Promise((ok,no)=>{const r=indexedDB.open('buzzget');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=no;setTimeout(no,5000)}),s=d.transaction('kv').objectStore('kv'),K=s.getAllKeys(),V=s.getAll();
+    await new Promise((ok,no)=>{s.transaction.oncomplete=ok;s.transaction.onabort=no});K.result.forEach((k,i)=>m.set(k,V.result[i]));d.close()}catch{}
+  const old=!m.has('#from');try{const ks=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(k=>k.startsWith('tang:'));if(old)for(const k of ks)if(!k.startsWith('tang:j:')&&!m.has(k.slice(5)))m.set(k.slice(5),localStorage.getItem(k));for(const k of ks)if(k.startsWith('tang:j:'))m.set(k.slice(7),localStorage.getItem(k))}catch{}
+  return m};
+const pack=m=>{const g=(k,d)=>{try{return JSON.parse(m.get(k))??d}catch{return d}},cats=new Map(g('cats',[]).map(c=>[c.id,c])),rows=[];let n=0;
+  for(const k of m.keys())if(/^m\d{4}-\d\d$/.test(k))for(const e of g(k,[]))if(e?.d&&e.a){rows.push(e);n++}
+  for(const R of g('rules',[]))rows.push({...R,d:R.start,t:'',ref:'',_:['',R.every,R.id,R.done||'',R.dom||'',(R.skip||[]).join(' '),R.of||'',R.from||''].join('|')});
+  const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},cf=g('settings',{}),z=new Date,day=z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0');
+  rows.sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')));
+  const txt='\ufeff'+[HEAD.map(q).join(','),...rows.map(e=>{const c=cats.get(e.c);return[q(e.d),q(e.t),q(KIND[e.k]),q(c?c.n:NAME[e.c]||e.c),q(e.n),e.a,q(e.ref),q(e.c+(e.g?'@'+e.g:e.paid?'@p'+e.paid:'')+(c?`~${c.h}~${c.i}`:'')+(e._||''))].join(',')}),
+    [q(day),q(''),q('#'),q(''),q(JSON.stringify({budget:cf.budget,cb:cf.cb,goals:g('goals',[]),wear:g('wear',{}),pet:g('pet'),tint:g('tint'),owe:g('owe',[]),deco:g('deco',{off:[]})})),0,q(''),q('#set')].join(',')].join('\r\n');
+  return{n,file:new File([txt],`buzzget-${day}.csv`,{type:'text/csv'}),txt}};
+const show=async()=>{if(up||on)return;on=true;let p=null;try{p=pack(await read())}catch{}if(up){on=false;return}
+  const d=document.createElement('div'),b=(t,main,f)=>{const x=document.createElement('button');x.type='button';x.textContent=t;x.style.cssText=`width:100%;min-height:54px;border:0;border-radius:16px;font:600 16px/1.4 inherit;font-family:inherit;color:#173626;background:${main?'#ffcb3f':'#eef3ea'}`;x.onclick=()=>f(x);return x},P=(t,s)=>{const x=document.createElement('p');x.textContent=t;x.style.cssText='margin:0;'+s;return x};
+  d.id='rescue';d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99;overflow:auto;display:grid;place-content:center;justify-items:stretch;grid-template-columns:min(360px,100% - 44px);gap:14px;background:#fff;color:#173626;text-align:center;font:16px/1.55 Prompt,"Noto Sans Thai",system-ui,sans-serif';
+  d.append(P(W('แอปเปิดไม่สำเร็จ','The app could not open'),'font-size:22px;font-weight:600'),p?.n?P(W(`ข้อมูล ${p.n.toLocaleString('en-US')} รายการยังอยู่ในเครื่องนี้ อย่าลบไอคอน`,`Your ${p.n.toLocaleString('en-US')} entries are still on this device. Do not delete the icon`),''):P(W('ตอนนี้อ่านข้อมูลไม่ได้ อย่าเพิ่งลบไอคอน','Your entries cannot be read right now. Do not delete the icon'),''));
+  if(p?.n)d.append(b(W('สำรองข้อมูล','Back up'),1,async x=>{try{if(self!==top)await navigator.clipboard.writeText(p.txt);else if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[p.file]}))await navigator.share({files:[p.file]});else{const a=document.createElement('a');a.href=URL.createObjectURL(p.file);a.download=p.file.name;a.click()}x.textContent=W('สำรองแล้ว','Backed up')}catch(e){if(e?.name!=='AbortError')x.textContent=W('สำรองไม่สำเร็จ ลองอีกครั้ง','That did not work. Try again')}}));
+  /* a fresh copy from the internet, if there is one to be had; the copy kept for offline use is only dropped then */
+  d.append(b(W('ลองเปิดใหม่','Try again'),!p?.n,async x=>{x.disabled=true;try{if((await fetch('./',{cache:'reload'})).ok){for(const r of await navigator.serviceWorker?.getRegistrations?.()||[])if(r.scope===new URL('./',location.href).href)await r.unregister();for(const k of await caches.keys())if(k.startsWith('buzzget-'))await caches.delete(k)}}catch{}location.reload()}),P(`${W('เวอร์ชัน','Version')} 6.1 ${why}`,'font-size:13px;color:#4b5d4a;overflow-wrap:anywhere'));
+  document.body.append(d)};
+const bad=t=>{why||=String(t||'').slice(0,140);if(!up)setTimeout(show,2500)};
+addEventListener('error',e=>{const s=e.target;if(s?.tagName==='SCRIPT')bad('load '+String(s.src).split('/').pop());else if(s===window||!s?.tagName)bad(e.message)},true);addEventListener('unhandledrejection',e=>bad(e.reason?.message||e.reason?.name||e.reason));
+addEventListener('DOMContentLoaded',()=>setTimeout(()=>{if(!up)bad('timeout')},12000))})();
+</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="Buzzget">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
@@ -43,7 +75,7 @@ button.dn{transform:scale(.88);transition:transform .11s ease-out,background-col
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* like an app, not a page: no zoom, no scroll bar, no text picked up by a long press, and the strip behind the clock in the colour of the bar */
-html,body{background:var(--head)}html{scroll-padding-bottom:110px;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}
+html:not([data-up]) #tot{visibility:hidden}html,body{background:var(--head)}html{scroll-padding-bottom:110px;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}
 @media(pointer:coarse){html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,.stx{-webkit-user-select:text;user-select:text}}
 </style>
 </head>
@@ -153,6 +185,7 @@ body[data-view=list] :is(#mname,#tot2){animation-range:80px 145px}body[data-view
 <main class="wrap">
   <div class="cols">
     <section id="list">
+      <div id="bkb" role="status" hidden><button type="button" id="bkg"><svg class="i"><path d="M12 3.500 5 6v5.500c0 4.300 3 7.300 7 9 4-1.700 7-4.700 7-9V6zM9 12l2.200 2.200L15.200 10"/></svg><span></span><b data-t="bkgo"></b></button><button type="button" class="ib" id="bkx" data-a="bklater"><svg class="i"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <button id="inbox" hidden><svg class="i"><path d="M4 13h4l2 3h4l2-3h4M4 13V19h16v-6L17 5H7z"/></svg><span></span><svg class="i"><path d="m10 6 6 6-6 6"/></svg></button>
       <div id="quick" role="group" data-a="owe" aria-label="ใครยังไม่โอน" hidden></div>
       <div class="card"><div class="lh"><h2 data-t="daily" style="flex:1">รายวัน</h2><button id="calb" aria-expanded="false"><span id="ymt"></span><svg class="i"><path d="M4 6h16v14H4zM4 10.500h16M8 3v5M16 3v5"/></svg></button><button data-a="search" class="ib" id="findb" aria-label="ค้นหา" aria-expanded="false"><svg class="i"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg></button></div>
@@ -210,7 +243,7 @@ dialog::backdrop{background:#0f1e1699}dialog[open]::backdrop{animation:fade .45s
 .lr{display:flex;align-items:center;justify-content:space-between}.db .lr h3{margin:0}
 .dks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 14px}.dks button{display:grid;justify-items:center;align-content:end;gap:1px;padding:10px 4px 8px;border-radius:16px;background:var(--panel);font-size:13px;line-height:1.35;min-width:0}.dks img{width:100%;height:52px;object-fit:contain;margin-bottom:5px}.dks span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dks small{display:flex;align-items:center;gap:3px;font-size:13px;color:var(--mute)}.dks small .i{width:14px;height:14px}.dks [aria-pressed=true]{background:color-mix(in srgb,var(--pri) 38%,var(--bg));color:var(--on);font-weight:600}.dks [aria-pressed=true] small{color:var(--on);font-weight:400}.dks .lk img{opacity:.42;filter:saturate(.5)}.dsum{margin:0 0 8px}.dsum .fig{font-size:20px;margin-left:4px}#dkh{margin:8px 0 0}
 #au p{margin:0 0 12px}#au .soft{margin-top:8px}#au .stat{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:4px}#au .stat .i{width:22px;height:22px;color:var(--prit);flex:none}#au ol{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:12px}#au li{counter-increment:n;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;line-height:1.5}#au li::before{content:counter(n);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--band);font-weight:600;font-size:13px}#au li b{font-weight:600}#au li .soft{margin:6px 0 0}#au li>div{min-width:0}.stx{white-space:pre-wrap;max-height:150px;overflow:auto;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:var(--panel);font-size:13px;color:var(--mute)}
-#xsb .card{display:block;padding:16px}#xsb .card>p{font-size:16px;margin:0 0 10px}#xsb .card>.soft{margin-top:14px}#xsb .card>.hint{margin-bottom:6px}#xsb #dkh{margin:10px 0 0}#wp .dh{background:#f4b9b0;color:#5c1c15}#wp .warn{display:flex;align-items:center;gap:10px;color:var(--no)}#wp .warn svg{width:30px;height:30px}
+.ver{margin:auto 0 0;padding-top:16px;text-align:center;font-size:13px;color:var(--mute)}@media(max-width:899px){body[data-view=more] #more{display:flex;flex-direction:column;min-height:calc(100dvh - var(--bar) - max(16px,env(safe-area-inset-bottom) - 10px) - 118px)}}#xsb .card{display:block;padding:16px}#xsb .card>p{font-size:16px;margin:0 0 10px}#xsb .card>.soft{margin-top:14px}#xsb .card>.hint{margin-bottom:6px}#xsb #dkh{margin:10px 0 0}#wp .dh{background:#f4b9b0;color:#5c1c15}#wp .warn{display:flex;align-items:center;gap:10px;color:var(--no)}#wp .warn svg{width:30px;height:30px}
 .bad.soft{color:var(--no);font-weight:600;background:color-mix(in srgb,#dd7468 16%,var(--bg))}.kill{width:100%;min-height:56px;border-radius:16px;background:#c5473b;color:#fff;font-weight:600}.kill:disabled{background:color-mix(in srgb,#c5473b 34%,var(--bg));color:#7c2a22;cursor:default}
 #wpb .card{gap:6px}#wpb .card b{font-size:20px;line-height:1.4}#wpb .card p{font-size:16px}#wpb .acts{display:grid;gap:8px;padding-bottom:max(0px,env(safe-area-inset-bottom) - 12px)}#wpb .soft:not(.bad){background:var(--bg)}
 #moods{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#moods button{display:grid;gap:5px;justify-items:center;padding:6px 6px 7px;border-radius:18px;font-size:13px;line-height:1.3}#moods [aria-pressed=true]{background:var(--pri);color:var(--on);font-weight:600}
@@ -268,7 +301,7 @@ input.big{font-size:24px;font-weight:600!important;min-height:58px}.tgs{display:
 #rlist{display:grid;gap:10px}.sayb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:var(--bg);border-radius:20px;padding:11px 16px 11px 12px;box-shadow:var(--lift);animation:sayin .5s cubic-bezier(.2,.9,.25,1.15) backwards}.sayb b{display:block;font-weight:600;line-height:1.4}.sayb small{display:block;font-size:13px;color:var(--mute)}.sayb.hi{grid-template-columns:1fr;background:var(--band);text-align:center}@keyframes sayin{from{transform:translateY(18px) scale(.94);opacity:0}}
 #ppq{display:grid;gap:12px;justify-items:center;text-align:center}#ppq img{width:min(260px,80%);border-radius:18px;border:1.5px solid var(--line);-webkit-touch-callout:default}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
 #ypic{display:grid;place-items:center;min-height:200px}#ypic img{width:100%;border-radius:22px;box-shadow:var(--lift);-webkit-touch-callout:default}#yhint{text-align:center}
-#inbox{width:100%;display:flex;align-items:center;gap:12px;text-align:start;min-height:58px;padding:8px 16px;margin-bottom:14px;border-radius:18px;background:var(--note);font-weight:600}#inbox span{flex:1}
+#bkb{display:flex;align-items:center;margin-bottom:14px;border-radius:18px;background:var(--note)}#bkg{flex:1;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 0 8px 16px;text-align:start}#bkg span{flex:1;font-weight:500;line-height:1.35}#bkg b{font-weight:600;color:var(--prit)}#bkx svg{width:18px;height:18px}#inbox{width:100%;display:flex;align-items:center;gap:12px;text-align:start;min-height:58px;padding:8px 16px;margin-bottom:14px;border-radius:18px;background:var(--note);font-weight:600}#inbox span{flex:1}
 </style>
 <nav data-a="menu" aria-label="เมนู"><div><i id="blob" aria-hidden="true"></i>
   <button id="tlist"><svg class="i"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span data-t="list">รายการ</span></button>
@@ -328,7 +361,7 @@ input.big{font-size:24px;font-weight:600!important;min-height:58px}.tgs{display:
     <button data-t="backup" type="button" class="soft" id="csv">สำรองข้อมูลเป็นไฟล์ CSV</button>
     <button data-t="restore" type="button" class="soft" id="imp">นำเข้าไฟล์ที่สำรองไว้</button>
     <button data-t="pasteb" type="button" class="soft" id="impp">วางข้อมูลที่คัดลอกไว้</button>
-    <p data-t="priv"></p><p id="dsz"></p>
+    <p data-t="priv"></p><p id="dsz"></p><p id="bkl"></p>
     <button type="button" class="soft bad" id="wpo" data-t="wall" style="margin-top:14px">ล้างข้อมูลทั้งหมด</button></section>
   </div>
 </form></dialog>
@@ -415,8 +448,9 @@ input.big{font-size:24px;font-weight:600!important;min-height:58px}.tgs{display:
   <div class="ft"><button type="button" class="go" id="yshare" data-t="share">แชร์</button></div>
 </dialog>
 
-<script src="pet.js"></script>
-<script src="slip.js"></script>
+<script src="pet.js?v=6.1"></script>
+<script>/* without the animal the app still opens */if(typeof PETS==="undefined"){window.PETS=["dog","cat","rabbit","bear","panda","pig","bee"];window.WEARS=[1,2,3,4,5,6];window.petGL=()=>null}</script>
+<script src="slip.js?v=6.1"></script>
 <script>
 (async()=>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -432,7 +466,7 @@ th:{app:'Buzzget',
  recap:m=>`เดือน${m}เป็นยังไงบ้าง`,recapb:n=>`ให้${n}เล่าให้ฟัง`,rgo:m=>`ดูสรุปเดือน${m}`,rhi:(n,m)=>`สวัสดีเดือนใหม่! ${n}สรุปเดือน${m}มาให้`,rhi2:(n,m)=>`${n}ดูเดือน${m}ให้แล้ว เป็นแบบนี้`,rtot:v=>`ใช้ไปทั้งหมด ${v}`,rcmp:(more,m,v)=>more?`มากกว่า${m} ${v}`:`น้อยกว่า${m} ${v} ดีเลย`,rsame:m=>`เท่ากับ${m}พอดี`,rmany:(n,k,u,v)=>`${n} ${k} ${u} รวม ${v}`,rmanys:v=>`ตกครั้งละ ${v}`,rtop:(c,v)=>`หมดไปกับ${c}มากสุด ${v}`,rpct:p=>`คิดเป็น ${p}% ของทั้งเดือน`,rday:(d,v)=>`วันที่จ่ายหนักสุดคือ ${d} ${v}`,rdayw:n=>`หลัก ๆ คือ${n}`,rzero:n=>`ไม่ใช้เงินเลย ${n} วัน`,rsave:v=>`ออมได้ ${v}`,rover:(n,l)=>`เกินงบ ${n} หมวด`,rfine:'อยู่ในงบทุกหมวด เยี่ยมมาก',rnext:v=>`เดือนนี้มีจ่ายแน่ ๆ แล้ว ${v}`,rnexts:'จากที่จดล่วงหน้าและจดซ้ำไว้',unit:{cup:'แก้ว',meal:'มื้อ',ride:'เที่ยว',time:'ครั้ง'},
  split:'หารบิล',spbill:'ยอดบิล',spsvc:'เซอร์วิส 10%',spvat:'VAT 7%',spround:'ปัดขึ้นเป็นบาท',sppl:'จำนวนคน รวมคุณด้วย',speach:'เพื่อนจ่ายคนละ',spmine:'ส่วนของคุณ',sprest:(n,v)=>`เพื่อน ${n} คน โอนมารวม ${v}`,spuse:v=>'จดส่วนของฉัน '+v,spnote:(n,v)=>`หาร ${n} คน จาก ${v}`,
  pp:'พร้อมเพย์',pplab:'เลขพร้อมเพย์ของคุณ',ppph:'เบอร์มือถือ เลขบัตร หรือ e-Wallet',ppmake:'สร้าง QR',ppbad:'ใส่เบอร์มือถือ 10 หลัก เลขบัตร 13 หลัก หรือ e-Wallet 15 หลัก',ppchg:'เปลี่ยนเลข',pphint:'ให้เพื่อนเช็กชื่อผู้รับก่อนโอน',share:'แชร์',hold:'กดค้างที่ภาพเพื่อบันทึก',imgfail:'ทำภาพไม่สำเร็จ ลองอีกครั้ง',
- cbud:'งบรายหมวด',cbset:'ตั้งงบรายหมวด',cblast:v=>`เดือนก่อน ${v}`,cbnone:'เดือนก่อนไม่ได้ใช้',cbsum:(v,b)=>`รวม ${v}`+(b?` จากงบเดือนละ ${b}`:''),cbsaved:'บันทึกงบรายหมวดแล้ว',cleft:v=>'เหลือ '+v,bleft:v=>'งบเหลือ '+v,bfull:'ใช้ครบงบแล้ว',zeron:n=>`ยังไม่ได้ใช้ ${n} หมวด`,bover:v=>'เกินงบ '+v,cover:v=>'เกิน '+v,p_near:(c,v)=>v==='฿0'?c+'ใช้ครบงบแล้ว':`${c}ใกล้เต็มงบ เหลือ ${v}`,p_cover:(c,v)=>`${c}เกินงบไป ${v}`,
+ cbud:'งบรายหมวด',cbset:'ตั้งงบรายหมวด',cblast:v=>`เดือนก่อน ${v}`,cbnone:'เดือนก่อนไม่ได้ใช้',cbsum:(v,b)=>`รวม ${v}`+(b?` จากงบเดือนละ ${b}`:''),cbsaved:'บันทึกงบรายหมวดแล้ว',cleft:v=>'เหลือ '+v,bleft:v=>'งบเหลือ '+v,own:'© 2026 Chayodom-Tommy สงวนลิขสิทธิ์',bkgo:'สำรอง',bklater:'ไว้ทีหลัง',bkok:'สำรองข้อมูลแล้ว',bkold:n=>`ไม่ได้สำรองข้อมูล ${n} วันแล้ว`,bknone:()=>'ยังไม่เคยสำรองข้อมูล',bklast:d=>d?`สำรองล่าสุด ${d}`:'ยังไม่เคยสำรองข้อมูล',ver:(n,d)=>`เวอร์ชัน ${n} (${d})`,bfull:'ใช้ครบงบแล้ว',zeron:n=>`ยังไม่ได้ใช้ ${n} หมวด`,bover:v=>'เกินงบ '+v,cover:v=>'เกิน '+v,p_near:(c,v)=>v==='฿0'?c+'ใช้ครบงบแล้ว':`${c}ใกล้เต็มงบ เหลือ ${v}`,p_cover:(c,v)=>`${c}เกินงบไป ${v}`,
  goals:'เป้าหมายออมเงิน',goalnone:'ยังไม่มีเป้าหมาย',goalnew:'ตั้งเป้าหมาย',goaledit:'แก้เป้าหมาย',gname:'ออมไปทำอะไร',gnameph:'เช่น ทริปญี่ปุ่น',gtarget:'ยอดที่อยากได้ (บาท)',ghave:'มีอยู่แล้ว (บาท)',gsave:'บันทึกเป้าหมาย',gneed:'ใส่ชื่อและยอดที่อยากได้ก่อน',gof:(a,b)=>`${a} จาก ${b}`,gdone:'ครบแล้ว',gput:'หยอด',gwhere:'ไม่เข้าเป้าหมาย',gsaved:n=>`บันทึกเป้า ${n} แล้ว`,gwin:'ออมครบแล้ว!',gwinp:(n,v)=>`${n} ${v} เลือกของแต่งตัวให้${tr('petn')[pet]}ได้เลย`,
  wears:'ของแต่งตัว',wear:['ไม่ใส่','ต้นอ่อน','โบว์','แว่นตา','ผ้าพันคอ','หมวกปาร์ตี้','มงกุฎ'],wpick:n=>`เลือกได้อีก ${n} ชิ้น`,wneed:'ออมครบหนึ่งเป้า เลือกได้หนึ่งชิ้น',wlock:'ออมครบอีกหนึ่งเป้าก่อน ถึงเลือกชิ้นนี้ได้',p_wear:'ใส่แล้วเป็นไงบ้าง',
  
@@ -463,7 +497,7 @@ en:{app:'Buzzget',
  recap:m=>`How ${m} went`,recapb:n=>`Let ${n} tell you about it`,rgo:m=>`Open the ${m} summary`,rhi:(n,m)=>`Happy new month! ${n} looked back at ${m} for you`,rhi2:(n,m)=>`${n} looked at ${m} for you`,rtot:v=>`You spent ${v} in all`,rcmp:(more,m,v)=>more?`${v} more than ${m}`:`${v} less than ${m}. Nice!`,rsame:m=>`Exactly the same as ${m}`,rmany:(n,k,u,v)=>`${n} ${k} ${u}, ${v} in all`,rmanys:v=>`About ${v} each time`,rtop:(c,v)=>`${c} took the most, ${v}`,rpct:p=>`That is ${p}% of the month`,rday:(d,v)=>`The biggest day was ${d}, ${v}`,rdayw:n=>`Mostly ${n}`,rzero:n=>`${n} day${n>1?'s':''} without spending anything`,rsave:v=>`You saved ${v}`,rover:(n,l)=>`${n} categor${n>1?'ies':'y'} over budget`,rfine:'Every category stayed within budget. Great!',rnext:v=>`${v} is already set to go out this month`,rnexts:'From planned and repeating entries',unit:{cup:'cups',meal:'meals',ride:'trips',time:'times'},
  split:'Split bill',spbill:'Bill total',spsvc:'Service 10%',spvat:'VAT 7%',spround:'Round up to baht',sppl:'People, you included',speach:'Each friend pays',spmine:'Your share',sprest:(n,v)=>`${n} friend${n>1?'s send':' sends'} you ${v}`,spuse:v=>'Record my share '+v,spnote:(n,v)=>`Split ${n} ways from ${v}`,
  pp:'PromptPay',pplab:'Your PromptPay number',ppph:'Mobile, ID card or e-wallet number',ppmake:'Make the QR',ppbad:'Enter a 10-digit mobile number, a 13-digit ID or a 15-digit e-wallet number',ppchg:'Change number',pphint:'Ask friends to check the name before they send',share:'Share',hold:'Press and hold the picture to save it',imgfail:'The picture could not be made. Try again',
- cbud:'Category budgets',cbset:'Set category budgets',cblast:v=>`${v} last month`,cbnone:'Nothing last month',cbsum:(v,b)=>`Together ${v}`+(b?` of your ${b} a month`:''),cbsaved:'Category budgets saved',cleft:v=>v+' left',bleft:v=>v+' of the budget left',bfull:'Budget used up',zeron:n=>`${n} not used yet`,bover:v=>v+' over budget',cover:v=>v+' over',p_near:(c,v)=>v==='฿0'?c+': budget used up':`${c}: only ${v} left`,p_cover:(c,v)=>`${c} is ${v} over`,
+ cbud:'Category budgets',cbset:'Set category budgets',cblast:v=>`${v} last month`,cbnone:'Nothing last month',cbsum:(v,b)=>`Together ${v}`+(b?` of your ${b} a month`:''),cbsaved:'Category budgets saved',cleft:v=>v+' left',bleft:v=>v+' of the budget left',own:'© 2026 Chayodom-Tommy. All rights reserved',bkgo:'Back up',bklater:'Later',bkok:'Backed up',bkold:n=>`No backup for ${n} days`,bknone:()=>'Never backed up',bklast:d=>d?`Last backup ${d}`:'Never backed up',ver:(n,d)=>`Version ${n} (${d})`,bfull:'Budget used up',zeron:n=>`${n} not used yet`,bover:v=>v+' over budget',cover:v=>v+' over',p_near:(c,v)=>v==='฿0'?c+': budget used up':`${c}: only ${v} left`,p_cover:(c,v)=>`${c} is ${v} over`,
  goals:'Savings goals',goalnone:'No goals yet',goalnew:'New goal',goaledit:'Edit goal',gname:'What are you saving for',gnameph:'e.g. Japan trip',gtarget:'Target (baht)',ghave:'Already saved (baht)',gsave:'Save goal',gneed:'Give it a name and a target amount',gof:(a,b)=>`${a} of ${b}`,gdone:'Reached',gput:'Add',gwhere:'No goal',gsaved:n=>`Saved the ${n} goal`,gwin:'You reached your goal!',gwinp:(n,v)=>`${n}, ${v}. Pick something for ${tr('petn')[pet]} to wear`,
  wears:'Things to wear',wear:['Nothing','Sprout','Bow','Glasses','Scarf','Party hat','Crown'],wpick:n=>`You can pick ${n} more`,wneed:'Each savings goal you reach unlocks one',wlock:'Reach one more savings goal to unlock this',p_wear:'How do I look?',
  
@@ -539,7 +573,7 @@ const LS=await(async()=>{
     const late=keys0().filter(k=>k.startsWith('j:'));if(late.length){const m=late.map(k=>[k.slice(2),get0(k)]);await run('readwrite',s=>{for(const[k,v]of m)s.put(v,k)});for(const[k,v]of m)mem.set(k,v);for(const k of late)set0(k,null)}
   }catch(e){console.warn(e);
     /* the entries are in there but it will not open: say so rather than show an empty app that would be written over them */
-    if(get0('idb')){document.body.innerHTML=`<div class="wrap" style="margin:auto;text-align:center"><h2>${esc(tr('dbbad'))}</h2><p>${esc(tr('dbbad2'))}</p><button class="go" onclick="location.reload()">${esc(tr('dbtry'))}</button></div>`;return new Promise(()=>{})}
+    if(get0('idb')){window.appUp?.();document.body.innerHTML=`<div class="wrap" style="margin:auto;text-align:center"><h2>${esc(tr('dbbad'))}</h2><p>${esc(tr('dbbad2'))}</p><button class="go" onclick="location.reload()">${esc(tr('dbtry'))}</button></div>`;return new Promise(()=>{})}
     idb=false;mem=old()}
   let bc=null;try{bc=new BroadcastChannel('buzzget')}catch{}
   const L={idb,fail:()=>{},changed:()=>{},keys:()=>[...mem.keys()],size:()=>new Blob([...mem.values()]).size,get:k=>{try{return JSON.parse(mem.get(k)??null)}catch{return null}},
@@ -556,7 +590,7 @@ const LS=await(async()=>{
   addEventListener('storage',e=>{if(!idb&&e.key?.startsWith('tang:')){mem=old();L.changed()}});
   return L})();
 let cfg=LS.get('settings')||{};
-let goals,wear,owe,XS={};const extras=()=>{goals=LS.get('goals')||[];wear={own:[],on:0,plus:0,...LS.get('wear')};owe=LS.get('owe')||[]};extras();
+const VER=['6.1','2027-01-01'];let goals,wear,owe,XS={},bk=LS.get('bk')||{};const extras=()=>{goals=LS.get('goals')||[];wear={own:[],on:0,plus:0,...LS.get('wear')};owe=LS.get('owe')||[]};extras();
 const sub=ym=>{if(!M.has(ym))M.set(ym,{it:new Map((LS.get('m'+ym)||[]).map(e=>[e.id,e]))})};
 const loadAll=()=>{for(const k of LS.keys())if(/^m\d{4}-\d\d$/.test(k))sub(k.slice(1))};
 const keep=ym=>{draw();return LS.set('m'+ym,items(ym))};
@@ -633,6 +667,7 @@ const paint=()=>{
   if($('bud').dataset.h!==bh){$('bud').dataset.h=bh;$('bud').innerHTML=bh}
   pup.mood(cur&&b>0&&left<0);
   const lv=lvls();if(lv0){const up=Object.keys(lv).filter(k=>lv[k].l>(lv0[k]?.l||0));if(up.length){wq=[...new Set([...wq,...up])];clearTimeout(wqT);wqT=setTimeout(wTell,1700)}}lv0=lv;checkG();lawn();const fin=new Set(rules.filter(R=>R.of&&paidOf(R)>=R.of).map(R=>R.id));if(fin0)for(const R of rules)if(fin.has(R.id)&&!fin0.has(R.id))setTimeout(()=>pup.cheer(tr('p_inst',R.n||cn(R.c))),1900);fin0=fin;
+  const bd=S.view==='list'&&bkDays();$('bkb').hidden=!bd;if(bd)$('bkg').querySelector('span').textContent=tr(bk.at?'bkold':'bknone',bd);
   const ows=owing(),owt=r2(ows.reduce((t,g)=>t+g.t,0)),qh=(owt&&!fut&&S.view==='list'?`<button class="owe" data-owe>${ico('lend')}<span><b>${tr('owechip')}</b><small class="fig">${B(owt)}</small></span></button>`:'');$('quick').hidden=!qh;if($('quick').dataset.h!==qh){$('quick').dataset.h=qh;$('quick').innerHTML=qh}
   $('tot2').textContent=$('tot').textContent;document.body.dataset.view=S.view;slide();for(const[i,v]of[['tlist','list'],['tsum','sum'],['tmore','more']])S.view===v?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current');
   /* calendar and list */
@@ -678,7 +713,7 @@ const paint=()=>{
    :`<div class="card"><div class="cb"><span class="ym">${ymt}</span><h2>${tr('sum')}</h2></div><p style="margin:0;color:var(--mute)">${tr('sumnone')}</p></div>`;
   const tile=(a,ic,t)=>`<button class="card tile" ${a}>${ic}<b>${t}</b></button>`;
   const dv=savedAll(),nx=DECO.find(d=>dv<d[1]),pv=nx?DECO[DECO.indexOf(nx)-1]?.[1]||0:0,dH=`<div class="card"><h3>${tr('deco')}</h3><p class="dsum">${tr('dsaved')} <b class="fig"${pastS<0?' style="color:var(--no)"':''}>${B(pastS)}</b></p>${nx?`<div class="bar" style="--h:var(--prog)"><i style="width:${Math.max(2,(dv-pv)/(nx[1]-pv)*100)}%"></i></div>`:''}<p class="hint" id="dkh" aria-live="polite">${nx?tr('dnext',B(r2(nx[1]-pastS)),dName(nx[0])):tr('dall')}</p><div class="dks">${DECO.map(([k,b])=>{const ok=dv>=b,on=ok&&!deco.off.includes(k);return`<button type="button" data-dk="${k}" class="${ok?'':'lk'}"${ok?` aria-pressed="${on}"`:''}><img src="${dPic(k)}" alt="" loading="lazy"><span>${dName(k)}</span><small class="fig">${ok?tr(on?'don':'doff'):'<svg class="i" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg>'+B0(b)}</small></button>`}).join('')}</div>${net(now.slice(0,7))===null?`<button class="soft" data-inc><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>${tr('netadd')}</button>`:''}</div>`;
-  $('more').innerHTML=`<div class="tiles">${tile('data-split',pic('bill','#209a94'),tr('split'))}${tile('data-cb',pic('pay','#53cf7e'),tr('cbud'))}${tile('data-year="'+now.slice(0,4)+'"',pic('c-camera',500),tr('m_yt'))}${tile('data-csv',pic('c-book',1000),tr('m_bt'))}${tile('data-owe',pic('lend','#8b5cf0'),tr('owe'))}${tile('data-xs="inst"',pic('c-phone',50),tr('inst'))}${tile('data-xs="goals"',pic('save',20),tr('goals'))}${tile('data-xs="deco"',pic('c-lotus','#f5bcd8'),tr('deco'))}</div>`;XS={inst:iH,goals:gH,deco:dH};if(up('xs'))paintX();
+  $('more').innerHTML=`<div class="tiles">${tile('data-split',pic('bill','#209a94'),tr('split'))}${tile('data-cb',pic('pay','#53cf7e'),tr('cbud'))}${tile('data-year="'+now.slice(0,4)+'"',pic('c-camera',500),tr('m_yt'))}${tile('data-csv',pic('c-book',1000),tr('m_bt'))}${tile('data-owe',pic('lend','#8b5cf0'),tr('owe'))}${tile('data-xs="inst"',pic('c-phone',50),tr('inst'))}${tile('data-xs="goals"',pic('save',20),tr('goals'))}${tile('data-xs="deco"',pic('c-lotus','#f5bcd8'),tr('deco'))}</div><p class="ver">${tr('ver',VER[0],+VER[1].slice(8)+' '+tr('ms')[+VER[1].slice(5,7)-1]+' '+VER[1].slice(0,4))}<br>${tr('own')}</p>`;XS={inst:iH,goals:gH,deco:dH};if(up('xs'))paintX();
   const wn=waiting().length+Q.filter(q=>q.s==='fix').length,rn=Q.filter(q=>q.s==='wait').length;$('inbox').hidden=!wn&&!rn;$('inbox').querySelector('span').textContent=wn?tr('inbox',wn):tr('inread',rn);
   if(up('sd'))paintQ();if(up('ow')&&!$('ow').querySelector('.tb.dn'))paintO();
 };
@@ -1084,7 +1119,7 @@ $('langs').onclick=ev=>{const b=ev.target.closest('button');if(!b||b.dataset.l==
 words();petTiles();wearTiles();
 
 /* settings, backup, restore */
-const openSt=()=>{const kb=LS.size()/1024;$('dsz').textContent=tr('store',all1().length.toLocaleString('en-US'),kb<100?Math.max(1,Math.round(kb))+' KB':(kb/1024).toFixed(1)+' MB')+(LS.idb?'':' '+tr('storeold'));$('sbud').value=cfg.budget||'';$('sname').value=cfg.name||'';chips();petTiles();wearTiles();ruleList();paintA();$('st').showModal()};
+const openSt=()=>{const kb=LS.size()/1024;$('dsz').textContent=tr('store',all1().length.toLocaleString('en-US'),kb<100?Math.max(1,Math.round(kb))+' KB':(kb/1024).toFixed(1)+' MB')+(LS.idb?'':' '+tr('storeold'));$('bkl').textContent=tr('bklast',bk.at?td(ymd(new Date(bk.at))):'');$('sbud').value=cfg.budget||'';$('sname').value=cfg.name||'';chips();petTiles();wearTiles();ruleList();paintA();$('st').showModal()};
 $('net').onclick=ev=>{if(ev.target.closest('[data-in]')){openEd(null);edit.inc=true;edit.c='pay';edit.man=true;form()}};
 /* asked twice. The two red buttons sit in different places and the last one wakes up after three seconds, so tapping twice by mistake lands on Cancel */
 let wT;const WI='<svg class="i" viewBox="0 0 24 24"><path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.01"/></svg>',wipe=step=>{clearInterval(wT);const n=all1().length.toLocaleString('en-US'),D=$('wp');$('wph').textContent=tr(step===1?'w1h':'w2h');
@@ -1098,6 +1133,9 @@ $('wpo').onclick=()=>wipe(1);$('wpb').onclick=async ev=>{const b=ev.target.close
 try{if(sessionStorage.getItem('wiped')){sessionStorage.removeItem('wiped');setTimeout(()=>toast(tr('wdone')),700)}}catch{}
 $('setb').onclick=openSt;$('bud').onclick=ev=>{if(ev.target.id==='setbud'){openSt();$('sbud').focus()}};
 $('sf').onsubmit=async ev=>{ev.preventDefault();const n={...cfg,budget:money($('sbud').value),name:$('sname').value.trim()};try{LS.set('settings',n);cfg=n;$('st').close();draw();toast(tr('setsaved'))}catch(x){$('st').close();toast(saveErr(x))}};
+/* a month since the last backup (or since the first entry, if there never was one) brings up a line on the first page; putting it off gives a week */
+const DAYMS=864e5,bkDays=()=>{const now=Date.now();if(!bk.at&&!bk.s){const a=all1();if(a.length){bk.s=Math.min(now,...a.slice(0,500).map(e=>+e.at>1e12?+e.at:now));LS.set('bk',bk)}return 0}const n=Math.floor((now-(bk.at||bk.s))/DAYMS);return n>=30&&now>(bk.z||0)&&all1().length>=5?n:0},bkOk=()=>{bk={at:Date.now()};LS.set('bk',bk);draw();toast(tr('bkok'))};
+$('bkg').onclick=()=>$('csv').click();$('bkx').onclick=()=>{bk.z=Date.now()+7*DAYMS;LS.set('bk',bk);draw()};
 $('csv').onclick=async()=>{
   const rows=[];
   try{for(const k of LS.keys())if(/^m\d{4}-\d\d$/.test(k))rows.push(...(LS.get(k)||[]));
@@ -1106,9 +1144,9 @@ $('csv').onclick=async()=>{
     rows.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
     const data=new Blob(['\ufeff'+[tr('hd').map(q).join(','),...rows.map(e=>[q(e.d),q(e.t),q(e._?tr('rep')+' '+tr('every')[e.every]:tr('k_'+e.k)),q(cn(e.c)),q(nm(e)),e.a,q(e.ref),q(e.c+(e.g?'@'+e.g:e.paid?'@p'+e.paid:'')+(CAT[e.c]?.[5]?`~${CAT[e.c][2]}~${CAT[e.c][6]}`:'')+(e._||''))].join(',')),[q(ymd()),q(''),q(tr('settings')),q(''),q(JSON.stringify({budget:cfg.budget,cb:cfg.cb,goals,wear,pet,tint:mood,owe,deco})),0,q(''),q('#set')].join(',')].join('\r\n')],{type:'text/csv'}),filename=`buzzget-${ymd()}.csv`;
     const f=new File([data],filename,{type:'text/csv'}),phone=matchMedia('(pointer:coarse)').matches;
-    if(self!==top){await navigator.clipboard.writeText(await data.text());$('st').close();toast(tr('copied'))}
-    else if(phone&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+    if(self!==top){await navigator.clipboard.writeText(await data.text());$('st').close();bkOk();toast(tr('copied'))}
+    else if(phone&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});bkOk()}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);bkOk()}
   }catch(e){if(e?.name!=='AbortError'){$('st').close();toast(tr(e?.code==='empty'?'nobackup':'backupfail'))}}};
 const csvRows=t=>{const o=[[]];let c='',q=false;t=t.replace(/^\ufeff/,'');for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+=x;i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){o.at(-1).push(c);c=''}else if(x==='\n'){o.at(-1).push(c.replace(/\r$/,''));c='';o.push([])}else c+=x}o.at(-1).push(c);return o};
 $('imp').onclick=()=>$('csvfile').click();
@@ -1131,7 +1169,10 @@ navigator.storage?.persist?.();S.cal=!!LS.get('cal');
 const WORD=/^(?:จาก|ไปยัง|ไปที่|ไป|ถึง|ผู้โอน|ผู้รับ(?:เงิน)?|from|to|sender|receiver)$/i,mend=async()=>{const w=x=>WORD.test(x||'')?'':x||'';for(const e of all1().filter(e=>e.src==='slip'&&[e.f,e.w,e.n].some(x=>WORD.test(x||'')))){const{f,...x}=e;await put({...x,re:1,...(e.c==='back'?{k:'out',c:'wait'}:{}),w:w(e.w),n:w(e.n),...(w(f)?{f}:{})})}};
 const wake=()=>mend().then(due).then(draw).catch(e=>toast(saveErr(e)));let seenDay=ymd();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ymd()!==seenDay){seenDay=ymd();S.sel='';goDay(seenDay);wake().then(()=>setTimeout(firstOfMonth,900))}});
-loadAll();sub(S.ym);wake().then(()=>pull());paint();paintA();
+loadAll();sub(S.ym);wake().then(()=>pull());paint();paintA();window.appUp?.();
+/* the copy for offline use, only where the app is published; an artifact page has no use for it */
+if(self===top&&/\.github\.io$|^(127\.0\.0\.1|localhost)$/.test(location.hostname))navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+addEventListener('online',()=>pull());
 setTimeout(()=>Object.values(CAT).forEach(c=>{new Image().src=`icons/${c[3]}.webp`}),1200);
 setTimeout(()=>{const now=ymd(),tm=addD(now,1),x=[...plan(tm.slice(0,7))].find(e=>e.d===tm&&e.k==='out'),t=done(now.slice(0,7)).filter(e=>e.d===now&&(e.src==='rule'||ymd(new Date(e.at))<now)).sort((a,b)=>b.a-a.a)[0];
   if(firstOfMonth())return;const bad=worst()[0],late=owing().map(g=>({...g,d:Math.round((Date.parse(now)-Date.parse(g.x[0].d))/864e5)})).filter(g=>g.d>2).sort((a,b)=>b.d-a.d)[0];if(bad)pup.fret(warnOf(bad));else if(late&&!t)pup.say(tr('p_owe',late.n.length>14?late.n.slice(0,13)+'…':late.n,B(late.t),late.d),6000);else if(t||x)pup.say(tr('p_soon',(x=>x.length>18?x.slice(0,17)+'…':x)(ttl(t||x)),B((t||x).a),tr(t?'today':'tom')),6000);else if(!items(S.ym).length)pup.say(tr('p_hi',tr('petn')[pet]),6000)},900);

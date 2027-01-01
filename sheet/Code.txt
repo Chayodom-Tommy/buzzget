@@ -1,4 +1,5 @@
 /**
+ * Buzzget. Copyright (c) 2026 Chayodom-Tommy. All rights reserved. See LICENSE
  * Buzzget: ตัวรับสลิปใน Google Sheet
  * iPhone ส่งข้อความในสลิปมาที่นี่ แล้วแอป Buzzget มารับไปจดตอนเปิดแอป
  * ใช้ได้เฉพาะคนที่มีรหัสท้ายลิงก์ ไม่ใช้ AI ไม่ใช้ token และแตะได้แค่ชีตนี้ชีตเดียว
