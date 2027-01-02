@@ -34,7 +34,7 @@ const show=async()=>{if(up||on)return;on=true;let p=null;try{p=pack(await read()
   d.append(P(W('แอปเปิดไม่สำเร็จ','The app could not open'),'font-size:22px;font-weight:600'),p?.n?P(W(`ข้อมูล ${p.n.toLocaleString('en-US')} รายการยังอยู่ในเครื่องนี้ อย่าลบไอคอน`,`Your ${p.n.toLocaleString('en-US')} entries are still on this device. Do not delete the icon`),''):P(W('ตอนนี้อ่านข้อมูลไม่ได้ อย่าเพิ่งลบไอคอน','Your entries cannot be read right now. Do not delete the icon'),''));
   if(p?.n)d.append(b(W('สำรองข้อมูล','Back up'),1,async x=>{try{if(self!==top)await navigator.clipboard.writeText(p.txt);else if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[p.file]}))await navigator.share({files:[p.file]});else{const a=document.createElement('a');a.href=URL.createObjectURL(p.file);a.download=p.file.name;a.click()}x.textContent=W('สำรองแล้ว','Backed up')}catch(e){if(e?.name!=='AbortError')x.textContent=W('สำรองไม่สำเร็จ ลองอีกครั้ง','That did not work. Try again')}}));
   /* a fresh copy from the internet, if there is one to be had; the copy kept for offline use is only dropped then */
-  d.append(b(W('ลองเปิดใหม่','Try again'),!p?.n,async x=>{x.disabled=true;try{if((await fetch('./',{cache:'reload'})).ok){for(const r of await navigator.serviceWorker?.getRegistrations?.()||[])if(r.scope===new URL('./',location.href).href)await r.unregister();for(const k of await caches.keys())if(k.startsWith('buzzget-'))await caches.delete(k)}}catch{}location.reload()}),P(`${W('เวอร์ชัน','Version')} 6.5 ${why}`,'font-size:13px;color:#4b5d4a;overflow-wrap:anywhere'));
+  d.append(b(W('ลองเปิดใหม่','Try again'),!p?.n,async x=>{x.disabled=true;try{if((await fetch('./',{cache:'reload'})).ok){for(const r of await navigator.serviceWorker?.getRegistrations?.()||[])if(r.scope===new URL('./',location.href).href)await r.unregister();for(const k of await caches.keys())if(k.startsWith('buzzget-'))await caches.delete(k)}}catch{}location.reload()}),P(`${W('เวอร์ชัน','Version')} 6.6 ${why}`,'font-size:13px;color:#4b5d4a;overflow-wrap:anywhere'));
   document.body.append(d)};
 const bad=t=>{why||=String(t||'').slice(0,140);if(!up)setTimeout(show,2500)};
 addEventListener('error',e=>{const s=e.target;if(s?.tagName==='SCRIPT')bad('load '+String(s.src).split('/').pop());else if(s===window||!s?.tagName)bad(e.message)},true);addEventListener('unhandledrejection',e=>bad(e.reason?.message||e.reason?.name||e.reason));
@@ -87,7 +87,7 @@ html:not([data-up]) #tot{visibility:hidden}html,body{background:var(--head)}html
 h1{font-size:16px;flex:1;text-align:start}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .mon{display:flex;align-items:center;justify-content:center}.mon strong{font-weight:600;font-size:24px;line-height:1.3;min-width:5.8em;text-align:center;white-space:nowrap}
-#lab{margin:8px 0 0;color:var(--mute)}
+#lab{display:flex;align-items:center;justify-content:center;margin:8px 0 0;color:var(--mute)}#eye{position:relative;display:grid;place-items:center;width:34px;height:25px;margin-right:-34px;color:inherit}#eye::after{content:"";position:absolute;inset:-10px -8px}#eye svg{width:22px;height:22px}#eye .s,#eye[aria-pressed=true] .o{display:none}#eye[aria-pressed=true] .s{display:inline}
 #tot{font-size:clamp(46px,14vw,72px);line-height:1.2;letter-spacing:-.015em}
 #net{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 8px;margin:6px 0 2px}#net span,#net button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 15px;border-radius:19px;background:color-mix(in srgb,var(--bg) 55%,var(--zone));font-weight:500;white-space:nowrap}#net .k{background:var(--prit);color:#fff}#net .bad{background:#fbd9d3;color:#8f3227}#net button{min-height:44px;border-radius:22px;color:var(--prit);font-weight:600}
 #piles{display:flex;justify-content:center;align-items:flex-end;gap:9px;min-height:54px;margin-top:10px}
@@ -114,7 +114,7 @@ h1{font-size:16px;flex:1;text-align:start}
 <header id="bar"><header-row><h1 class="vh" data-t="app">Buzzget</h1><b id="tot2" class="fig" aria-hidden="true"></b><div class="mon"><button data-a="prev" class="ib" id="prev" aria-label="เดือนก่อนหน้า"><svg class="i"><path d="m14 6-6 6 6 6"/></svg></button><strong id="mname"></strong><button data-a="next" class="ib" id="next" aria-label="เดือนถัดไป"><svg class="i"><path d="m10 6 6 6-6 6"/></svg></button></div><button data-a="settings" class="ib" id="setb" aria-label="ตั้งค่า"><svg class="i"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button></header-row></header>
 <section class="top" data-a="overview">
   <div class="wrap">
-    <p data-t="spent" id="lab">ใช้ไปทั้งหมด</p>
+    <div id="lab"><span data-t="spent" id="labt">ใช้ไปทั้งหมด</span><button type="button" id="eye"><svg class="i" viewBox="0 0 24 24"><g class="o"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></g><path class="s" d="M3 10c2 3.300 5.200 5 9 5s7-1.700 9-5M12 15v3.200M6.600 13.600l-1.700 2.700M17.400 13.600l1.700 2.700"/></svg></button></div>
     <div id="tot" class="fig">฿0</div>
     <div id="net" hidden></div>
     <div id="piles" aria-hidden="true"></div>
@@ -458,9 +458,9 @@ input.big{font-size:24px;font-weight:600!important;min-height:58px}.tgs{display:
   <div class="ft"><button type="button" class="go" id="yshare" data-t="share">แชร์</button></div>
 </dialog>
 
-<script src="pet.js?v=6.5"></script>
+<script src="pet.js?v=6.6"></script>
 <script>/* without the animal the app still opens */if(typeof PETS==="undefined"){window.PETS=["dog","cat","rabbit","bear","panda","pig","bee"];window.WEARS=[1,2,3,4,5,6];window.petGL=()=>null}</script>
-<script src="slip.js?v=6.5"></script>
+<script src="slip.js?v=6.6"></script>
 <script>
 (async()=>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -482,7 +482,7 @@ th:{app:'Buzzget',
  
  year:y=>`ปี ${y} ในภาพเดียว`,yearp:'ส่งให้เพื่อนได้เลย',yearmk:'ทำภาพ',yhide:'ซ่อนจำนวนเงิน',ytitle:y=>`ปี ${y} ของฉัน`,yspent:'ใช้ไปทั้งปี',yavg:'เฉลี่ยต่อเดือน',ysaved:'ออมไป',ydays:n=>`จดไป ${n} วัน`,yents:n=>`จดไป ${n} รายการ`,ytop:'หมดไปกับอะไร',ymost:m=>`${m}ใช้เยอะสุด`,ynone:'ปีนี้ยังไม่ได้จดอะไร',language:'ภาษา',settings:'ตั้งค่า',prev:'เดือนก่อนหน้า',menu:'เมนู',close:'ปิด',undo:'เลิกทำ',del:'ลบ',
  mon:['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'],ms:['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],wd:['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'],
- spent:'ใช้ไปทั้งหมด',shIn:'รับ',shOut:'จ่าย',notes:n=>n+' ใบ',coins:'เหรียญ',setbud:'ตั้งงบเดือนนี้',over:'เกินงบ',left:'เหลือ',perday:'ใช้ได้วันละ',
+ spent:'ใช้ไปทั้งหมด',eye0:'ซ่อนยอดเงิน',eye1:'แสดงยอดเงิน',shIn:'รับ',shOut:'จ่าย',notes:n=>n+' ใบ',coins:'เหรียญ',setbud:'ตั้งงบเดือนนี้',over:'เกินงบ',left:'เหลือ',perday:'ใช้ได้วันละ',
  list:'รายการ',slip:'อ่านสลิป',add:'จดเอง',sum:'สรุป',search:'ค้นหา',searchph:'ค้นหาหมวด โน้ต หรือจำนวนเงิน',only:c=>'เฉพาะ'+c,clear:'ล้างตัวกรอง',today:'วันนี้',yest:'เมื่อวาน',nomatch:'ไม่พบรายการที่ตรงกัน',none:'ยังไม่มีรายการ',nonenow:'กด “จดเอง” หรือ “อ่านสลิป” เพื่อเริ่ม',nonepast:'เดือนนี้ไม่ได้จดอะไรไว้',
  e_full:'พื้นที่ในเครื่องเต็ม ลบรูปหรือแอปที่ไม่ใช้ แล้วลองอีกครั้ง',e_save:'บันทึกไม่สำเร็จ ลองอีกครั้ง',
  sumnone:'จดสัก 2–3 รายการก่อน แล้วสรุปจะขึ้นตรงนี้',top:c=>`หมดไปกับ${c}มากที่สุด`,cmp:(more,m,cur,v)=>`ยอดรวม${more?'มาก':'น้อย'}กว่า${m}${cur?'ช่วงเดียวกัน':''} ${v}`,six:'6 เดือนล่าสุด',inc:'เงินเข้าเดือนนี้',got:'รับมา',remain:'ใช้ไปแล้วเหลือ',minus:'ใช้เกินไป',
@@ -511,7 +511,7 @@ en:{app:'Buzzget',
  goals:'Savings goals',goalnone:'No goals yet',goalnew:'New goal',goaledit:'Edit goal',gname:'What are you saving for',gnameph:'e.g. Japan trip',gtarget:'Target (baht)',ghave:'Already saved (baht)',gsave:'Save goal',gneed:'Give it a name and a target amount',gof:(a,b)=>`${a} of ${b}`,gdone:'Reached',gput:'Add',gwhere:'No goal',gsaved:n=>`Saved the ${n} goal`,gwin:'You reached your goal!',gwinp:(n,v)=>`${n}, ${v}. Pick something for ${tr('petn')[pet]} to wear`,
  wears:'Things to wear',wear:['Nothing','Sprout','Bow','Glasses','Scarf','Party hat','Crown'],wpick:n=>`You can pick ${n} more`,wneed:'Each savings goal you reach unlocks one',wlock:'Reach one more savings goal to unlock this',p_wear:'How do I look?',
  
- year:y=>`${y} in one picture`,yearp:'Ready to share',yearmk:'Make picture',yhide:'Hide amounts',ytitle:y=>`My ${y}`,yspent:'Spent this year',yavg:'a month on average',ysaved:'saved',ydays:n=>`${n} days recorded`,yents:n=>`${n} entries recorded`,ytop:'Where it went',ymost:m=>`${m} was the biggest month`,ynone:'Nothing recorded this year yet',language:'Language',settings:'Settings',prev:'Previous month',menu:'Menu',close:'Close',undo:'Undo',del:'Delete',
+ year:y=>`${y} in one picture`,yearp:'Ready to share',yearmk:'Make picture',yhide:'Hide amounts',ytitle:y=>`My ${y}`,yspent:'Spent this year',eye0:'Hide amounts',eye1:'Show amounts',yavg:'a month on average',ysaved:'saved',ydays:n=>`${n} days recorded`,yents:n=>`${n} entries recorded`,ytop:'Where it went',ymost:m=>`${m} was the biggest month`,ynone:'Nothing recorded this year yet',language:'Language',settings:'Settings',prev:'Previous month',menu:'Menu',close:'Close',undo:'Undo',del:'Delete',
  mon:['January','February','March','April','May','June','July','August','September','October','November','December'],ms:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],wd:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
  spent:'Total spent',shIn:'In',shOut:'Out',notes:n=>n+(n==='1'?' note':' notes'),coins:'coins',setbud:'Set a budget for this month',over:'Over budget by',left:'Left',perday:'so spend up to',perdayend:' a day',
  list:'Entries',slip:'Read slips',add:'Add',sum:'Summary',search:'Search',searchph:'Search category, note or amount',only:c=>c+' only',clear:'Clear filter',today:'Today',yest:'Yesterday',nomatch:'No matching entries',none:'No entries yet',nonenow:'Tap “Add” or “Read slips” to start',nonepast:'Nothing was recorded this month',
@@ -600,7 +600,7 @@ const LS=await(async()=>{
   addEventListener('storage',e=>{if(!idb&&e.key?.startsWith('tang:')){mem=old();L.changed()}});
   return L})();
 let cfg=LS.get('settings')||{};
-const VER=['6.5','2027-01-01'];let goals,wear,owe,XS={},bk=LS.get('bk')||{};const extras=()=>{goals=LS.get('goals')||[];wear={own:[],on:0,plus:0,...LS.get('wear')};owe=LS.get('owe')||[]};extras();
+const VER=['6.6','2027-01-02'];let goals,wear,owe,XS={},bk=LS.get('bk')||{};const extras=()=>{goals=LS.get('goals')||[];wear={own:[],on:0,plus:0,...LS.get('wear')};owe=LS.get('owe')||[]};extras();
 const sub=ym=>{if(!M.has(ym))M.set(ym,{it:new Map((LS.get('m'+ym)||[]).map(e=>[e.id,e]))})};
 const loadAll=()=>{for(const k of LS.keys())if(/^m\d{4}-\d\d$/.test(k))sub(k.slice(1))};
 const keep=ym=>{draw();return LS.set('m'+ym,items(ym))};
@@ -681,15 +681,16 @@ const tearOff=T=>{const H=T.offsetHeight,Y=T.nextElementSibling;T.classList.add(
   if(Y?.classList.contains('pp')){Y.style.transformOrigin='0 0';Y.animate([{transform:'rotate(0)',easing:'ease-in'},{transform:'rotate(2.6deg)',offset:.3,easing:'ease-out'},{transform:'rotate(0)',offset:.62},{transform:'rotate(0)'}],{duration:1250})}};
 const rollDay=d=>{const at=()=>$('rows').querySelector(`:scope>[data-day="${d}"]`),el=at(),opening=el.classList.contains('st'),go=()=>{if(opening)S.op.add(d);else{S.op.delete(d);if(S.sel===d)S.sel=''}clearTimeout(tick);tick=null;paint();const n=at();(n?.matches('.st')?n:n?.querySelector('.phd'))?.focus({preventScroll:true});return n},roll=(n,a,b)=>{n.classList.add('ro');n.insertAdjacentHTML('beforeend','<i class="rb"></i>');return n.animate([{height:a+'px'},{height:b+'px'}],{duration:Math.min(560,280+Math.abs(a-b)*.5),easing:'cubic-bezier(.35,.75,.3,1)'})};
   if(calm)return go();if(opening){const n=go();if(!n)return;const A=roll(n,50,n.offsetHeight);A.onfinish=()=>{n.classList.remove('ro');n.querySelector('.rb')?.remove()}}else if(!el.classList.contains('ro'))roll(el,el.offsetHeight,50).onfinish=go};
+const HID='฿•••';
 const paint=()=>{
   for(let i=0;i>-6;i--)sub(sh(S.ym,i));
   const now=ymd(),cur=now.slice(0,7)===S.ym,n=days(S.ym),[y,mo]=S.ym.split('-').map(Number),fut=S.ym>now.slice(0,7),all=done(S.ym),pls=plan(S.ym),ahead=total(pls),spent=fut?ahead:total(all),inc=total(all,'in'),last=cur?+now.slice(8):n;S.day=Math.min(S.day,n);
-  $('mname').textContent=S.view==='more'&&innerWidth<900?tr('more'):tr('mon')[mo-1];const ymt=$('ymt').textContent=tr('ms')[mo-1]+' '+y;$('next').disabled=S.ym>=sh(now.slice(0,7),24);$('lab').textContent=tr(fut?'plansum':'spent');
-  $('tot').textContent=B(spent);
-  const nl0=r2(inc-spent),nh=fut?'':inc?`<span>${tr('shIn')} <b class="fig">${B(inc)}</b></span><span class="${nl0<0?'bad':'k'}">${tr(nl0<0?'netbad':'netok')} <b class="fig">${B(Math.abs(nl0))}</b></span>`:cur?`<button type="button" data-in><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>${tr('netadd')}</button>`:'';$('net').hidden=!nh;if($('net').dataset.h!==nh){$('net').dataset.h=nh;$('net').innerHTML=nh}
-  const key=lang+S.ym+Math.floor(spent);if($('piles').dataset.k!==key){$('piles').dataset.k=key;$('piles').innerHTML=piles(spent);seen=count(spent)}
+  $('mname').textContent=S.view==='more'&&innerWidth<900?tr('more'):tr('mon')[mo-1];const ymt=$('ymt').textContent=tr('ms')[mo-1]+' '+y;$('next').disabled=S.ym>=sh(now.slice(0,7),24);$('labt').textContent=tr(fut?'plansum':'spent');
+  const hid=!!cfg.hide,BH=v=>hid?HID:B(v);$('tot').textContent=hid?'฿••••':B(spent);$('eye').setAttribute('aria-pressed',hid);$('eye').setAttribute('aria-label',tr(hid?'eye1':'eye0'));
+  const nl0=r2(inc-spent),nh=fut?'':inc?`<span>${tr('shIn')} <b class="fig">${BH(inc)}</b></span><span class="${nl0<0?'bad':'k'}">${tr(nl0<0?'netbad':'netok')} <b class="fig">${BH(Math.abs(nl0))}</b></span>`:cur?`<button type="button" data-in><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>${tr('netadd')}</button>`:'';$('net').hidden=!nh;if($('net').dataset.h!==nh){$('net').dataset.h=nh;$('net').innerHTML=nh}
+  const key=lang+S.ym+(hid?'-':Math.floor(spent));if($('piles').dataset.k!==key){$('piles').dataset.k=key;$('piles').innerHTML=piles(hid?0:spent);if(!hid)seen=count(spent)}
   const b=cfg.budget||0,left=r2(b-spent);
-  const bh=b?`<div><i style="width:${Math.min(100,spent/b*100)}%"></i></div><p>${left<0?`${tr('over')} <b class="fig">${B(-left)}</b>`:`${tr('left')} <b class="fig">${B(left)}</b>${cur&&n>last&&left>ahead?` ${tr('perday')} <b class="fig">${B0((left-ahead)/(n-last+1))}</b>${tr('perdayend')}`:''}`}</p>${cur&&ahead?`<p>${tr('planmore',B(ahead))}</p>`:''}`:cur?`<button class="link" id="setbud">${tr('setbud')}</button>`:'';
+  const bh=b?`<div><i style="width:${Math.min(100,spent/b*100)}%"></i></div><p>${left<0?`${tr('over')} <b class="fig">${BH(-left)}</b>`:`${tr('left')} <b class="fig">${BH(left)}</b>${!hid&&cur&&n>last&&left>ahead?` ${tr('perday')} <b class="fig">${B0((left-ahead)/(n-last+1))}</b>${tr('perdayend')}`:''}`}</p>${cur&&ahead?`<p>${tr('planmore',BH(ahead))}</p>`:''}`:cur?`<button class="link" id="setbud">${tr('setbud')}</button>`:'';
   if($('bud').dataset.h!==bh){$('bud').dataset.h=bh;$('bud').innerHTML=bh}
   pup.mood(cur&&b>0&&left<0);
   const lv=lvls();if(lv0){const up=Object.keys(lv).filter(k=>lv[k].l>(lv0[k]?.l||0));if(up.length){wq=[...new Set([...wq,...up])];clearTimeout(wqT);wqT=setTimeout(wTell,1700)}}lv0=lv;checkG();lawn();const fin=new Set(rules.filter(R=>R.of&&paidOf(R)>=R.of).map(R=>R.id));if(fin0)for(const R of rules)if(fin.has(R.id)&&!fin0.has(R.id))setTimeout(()=>pup.cheer(tr('p_inst',R.n||cn(R.c))),1900);fin0=fin;
@@ -937,7 +938,7 @@ const pup=(()=>{
   const gl=petGL(c),ok=gl&&gl.load(pet,wear.on);let sayT;
   const s={yaw:.3,ph:0,wk:0,sit:0,hop:0,sq:1,hy:0,hp:0,tilt:0,blink:1,wag:0,tng:0,sad:0,roll:0,tk:0,up:0,tw:0};let x=0,tx=0,mode='idle',until=2.5,jump=0,happy=0,T=0,last=0,low=false,worry=0,nb=2,seenIt=true,slow=0,n=0,hv=0,hi=false,x0=0,wt=0;const calm=()=>{s.roll=s.tk=s.tw=s.up=s.hop=s.hp=0;s.sq=1;if(mode==='walk')mode='idle'};
   const grow=()=>{sc.dataset.pet=pet;if(dc0)lawn()};
-  const say=(t,ms=3200)=>{const b=$('say'),W=sc.clientWidth;b.textContent=t;b.hidden=false;if(x+Z/2<W/2){b.style.left=Math.max(0,x+Z*.80)+'px';b.style.right='auto'}else{b.style.right=Math.max(0,W-x-Z*.20)+'px';b.style.left='auto'}mode=mode==='walk'?'idle':mode;until=Math.max(until,T+ms/1000+.6);clearTimeout(sayT);sayT=setTimeout(()=>b.hidden=true,ms)};
+  const say=(t,ms=3200)=>{const b=$('say'),W=sc.clientWidth;b.textContent=cfg.hide?String(t).replace(/฿\s?[\d,.]*\d/g,'฿•••'):t;b.hidden=false;if(x+Z/2<W/2){b.style.left=Math.max(0,x+Z*.80)+'px';b.style.right='auto'}else{b.style.right=Math.max(0,W-x-Z*.20)+'px';b.style.left='auto'}mode=mode==='walk'?'idle':mode;until=Math.max(until,T+ms/1000+.6);clearTimeout(sayT);sayT=setTimeout(()=>b.hidden=true,ms)};
   const cheer=(t,ms)=>{jump=1.1;happy=3;if(mode==='walk'){mode='idle';until=T+3}if(t)say(t,ms)};
   if(!ok){sc.hidden=true;return{cheer(){},mood(){},say(){},change(){},fret(){},dress(){}}}
   const go=(k,v,f,dt)=>{s[k]+=(v-s[k])*(1-Math.exp(-dt*f))};
@@ -1165,7 +1166,7 @@ $('wpo').onclick=()=>wipe(1);$('wpb').onclick=async ev=>{const b=ev.target.close
   b.disabled=true;const left={tint:mood,pet,settings:cfg.name?{name:cfg.name}:{}};if(inb)left.sheet={u:inb.u,last:inb.last||0,bad:[]};
   try{await LS.wipe(left);try{sessionStorage.setItem('wiped','1')}catch{}location.reload()}catch(x){b.disabled=false;toast(saveErr(x))}};
 try{if(sessionStorage.getItem('wiped')){sessionStorage.removeItem('wiped');setTimeout(()=>toast(tr('wdone')),700)}}catch{}
-$('setb').onclick=openSt;$('bud').onclick=ev=>{if(ev.target.id==='setbud'){openSt();$('sbud').focus()}};
+$('setb').onclick=openSt;$('eye').onclick=()=>{const z=$('piles'),h=z.getBoundingClientRect().height;cfg={...cfg,hide:!cfg.hide};try{LS.set('settings',cfg)}catch{}$('say').hidden=true;paint();z.style.minHeight=cfg.hide?h+'px':''};$('bud').onclick=ev=>{if(ev.target.id==='setbud'){openSt();$('sbud').focus()}};
 $('sf').onsubmit=async ev=>{ev.preventDefault();const n={...cfg,budget:money($('sbud').value),name:$('sname').value.trim()};try{LS.set('settings',n);cfg=n;$('st').close();draw();toast(tr('setsaved'))}catch(x){$('st').close();toast(saveErr(x))}};
 /* a month since the last backup (or since the first entry, if there never was one) brings up a line on the first page; putting it off gives a week */
 const DAYMS=864e5,bkDays=()=>{const now=Date.now();if(!bk.at&&!bk.s){const a=all1();if(a.length){bk.s=Math.min(now,...a.slice(0,500).map(e=>+e.at>1e12?+e.at:now));LS.set('bk',bk)}return 0}const n=Math.floor((now-(bk.at||bk.s))/DAYMS);return n>=30&&now>(bk.z||0)&&all1().length>=5?n:0},bkOk=()=>{bk={at:Date.now()};LS.set('bk',bk);draw();toast(tr('bkok'))};
